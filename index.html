@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SmartBA — Requirement & KPI System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131c;
+    --surface2: #1c1c2a;
+    --border: rgba(255,255,255,0.07);
+    --accent: #7c6dfa;
+    --accent2: #fa6d9a;
+    --accent3: #6dfabd;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --pending: #facc15;
+    --inprogress: #60a5fa;
+    --done: #34d399;
+    --high: #f87171;
+    --med: #fb923c;
+    --low: #94a3b8;
+    --radius: 12px;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* Ambient background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; left: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(124,109,250,0.12) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -200px; right: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(250,109,154,0.08) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* LAYOUT */
+  .shell { display: flex; min-height: 100vh; position: relative; z-index: 1; }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 220px; flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    position: sticky; top: 0; height: 100vh;
+  }
+  .logo {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-mark {
+    font-family: var(--font-head);
+    font-size: 18px; font-weight: 800;
+    letter-spacing: -0.5px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .logo-sub { font-size: 10px; color: var(--muted); font-family: var(--font-mono); margin-top: 2px; letter-spacing: 1px; text-transform: uppercase; }
+  .nav { padding: 16px 12px; flex: 1; }
+  .nav-label { font-size: 9px; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; font-family: var(--font-mono); padding: 0 8px; margin-bottom: 6px; margin-top: 12px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px; border-radius: 8px;
+    cursor: pointer; color: var(--muted);
+    font-size: 13px; font-weight: 500;
+    transition: all 0.15s; margin-bottom: 2px;
+    border: 1px solid transparent;
+  }
+  .nav-item:hover { color: var(--text); background: var(--surface2); }
+  .nav-item.active { color: var(--accent); background: rgba(124,109,250,0.1); border-color: rgba(124,109,250,0.2); }
+  .nav-item .icon { font-size: 15px; width: 18px; text-align: center; }
+  .nav-badge {
+    margin-left: auto;
+    background: var(--accent); color: #fff;
+    font-size: 10px; font-family: var(--font-mono);
+    border-radius: 10px; padding: 1px 6px; min-width: 18px; text-align: center;
+  }
+
+  /* MAIN */
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .topbar {
+    padding: 16px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(10,10,15,0.7); backdrop-filter: blur(10px);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .page-title { font-family: var(--font-head); font-size: 20px; font-weight: 700; }
+  .page-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: 8px;
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    transition: all 0.15s; border: none; font-family: var(--font-body);
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #6b5cf0; transform: translateY(-1px); box-shadow: 0 4px 20px rgba(124,109,250,0.4); }
+  .btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .btn-danger { background: rgba(248,113,113,0.15); color: var(--high); border: 1px solid rgba(248,113,113,0.2); }
+  .btn-danger:hover { background: rgba(248,113,113,0.25); }
+
+  .content { padding: 28px; flex: 1; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card-title { font-family: var(--font-head); font-size: 14px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .card-title .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+  /* STAT CARDS */
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    position: relative; overflow: hidden;
+  }
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 2px;
+  }
+  .stat-card.c1::after { background: linear-gradient(90deg, var(--accent), transparent); }
+  .stat-card.c2::after { background: linear-gradient(90deg, var(--accent2), transparent); }
+  .stat-card.c3::after { background: linear-gradient(90deg, var(--accent3), transparent); }
+  .stat-card.c4::after { background: linear-gradient(90deg, var(--pending), transparent); }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; font-family: var(--font-mono); }
+  .stat-value { font-family: var(--font-head); font-size: 32px; font-weight: 800; margin: 6px 0 2px; }
+  .stat-delta { font-size: 11px; color: var(--done); }
+
+  /* FORM */
+  .form-group { margin-bottom: 14px; }
+  .form-label { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; font-family: var(--font-mono); margin-bottom: 6px; }
+  .form-input, .form-select, .form-textarea {
+    width: 100%; padding: 9px 12px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text);
+    font-family: var(--font-body); font-size: 13px;
+    transition: border-color 0.15s;
+    outline: none;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,109,250,0.1);
+  }
+  .form-textarea { resize: vertical; min-height: 80px; }
+  .form-select option { background: var(--surface2); }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr { border-bottom: 1px solid var(--border); }
+  th { padding: 10px 14px; text-align: left; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; font-family: var(--font-mono); font-weight: 500; }
+  td { padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.03); vertical-align: top; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* BADGES */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px; border-radius: 20px;
+    font-size: 11px; font-family: var(--font-mono); font-weight: 500;
+  }
+  .badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .badge-pending { background: rgba(250,204,21,0.1); color: var(--pending); }
+  .badge-inprogress { background: rgba(96,165,250,0.1); color: var(--inprogress); }
+  .badge-done { background: rgba(52,211,153,0.1); color: var(--done); }
+  .badge-high { background: rgba(248,113,113,0.1); color: var(--high); }
+  .badge-medium { background: rgba(251,146,60,0.1); color: var(--med); }
+  .badge-low { background: rgba(148,163,184,0.1); color: var(--low); }
+  .badge-dev { background: rgba(124,109,250,0.1); color: var(--accent); }
+  .badge-qa { background: rgba(250,109,154,0.1); color: var(--accent2); }
+
+  /* USER STORY */
+  .user-story {
+    font-size: 12px; color: var(--accent); font-family: var(--font-mono);
+    background: rgba(124,109,250,0.07); border-left: 2px solid var(--accent);
+    padding: 6px 10px; border-radius: 0 6px 6px 0; margin-top: 4px;
+    line-height: 1.5;
+  }
+
+  /* PROGRESS */
+  .progress-bar { height: 6px; background: var(--surface2); border-radius: 10px; overflow: hidden; margin-top: 6px; }
+  .progress-fill { height: 100%; border-radius: 10px; transition: width 0.5s ease; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 0; }
+  .tab {
+    padding: 8px 16px; cursor: pointer; font-size: 13px; font-weight: 500;
+    color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px;
+    transition: all 0.15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px); z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 28px; width: 560px; max-width: 95vw;
+    transform: translateY(10px); transition: transform 0.2s;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+  .modal-title { font-family: var(--font-head); font-size: 18px; font-weight: 700; }
+  .modal-close { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 20px; }
+  .modal-close:hover { color: var(--text); }
+
+  /* ALERT */
+  .alert {
+    padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .alert-success { background: rgba(52,211,153,0.1); color: var(--done); border: 1px solid rgba(52,211,153,0.2); }
+
+  /* CHART */
+  .chart-wrap { position: relative; height: 200px; }
+
+  /* GAP TABLE */
+  .gap-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .gap-cell { background: var(--surface2); border-radius: 8px; padding: 12px; font-size: 12px; }
+  .gap-cell-label { font-size: 10px; color: var(--muted); font-family: var(--font-mono); text-transform: uppercase; margin-bottom: 6px; }
+
+  /* MEETING LOG */
+  .log-item {
+    border-left: 2px solid var(--border); padding-left: 14px; margin-bottom: 14px;
+    position: relative;
+  }
+  .log-item::before {
+    content: ''; position: absolute; left: -5px; top: 5px;
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent); border: 2px solid var(--bg);
+  }
+  .log-date { font-size: 10px; color: var(--muted); font-family: var(--font-mono); margin-bottom: 4px; }
+  .log-title { font-size: 13px; font-weight: 500; margin-bottom: 3px; }
+  .log-body { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  /* AI INDICATOR */
+  .ai-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: linear-gradient(135deg, rgba(124,109,250,0.15), rgba(250,109,154,0.1));
+    border: 1px solid rgba(124,109,250,0.25);
+    border-radius: 20px; padding: 3px 10px;
+    font-size: 10px; color: var(--accent); font-family: var(--font-mono);
+    margin-bottom: 12px;
+  }
+  .ai-pulse {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.8)} }
+
+  /* EMPTY */
+  .empty { text-align: center; padding: 48px 20px; color: var(--muted); }
+  .empty-icon { font-size: 36px; margin-bottom: 10px; }
+  .empty-text { font-size: 14px; }
+
+  /* SCROLL */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* SECTION hidden */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Animations */
+  @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+  .fade-up { animation: fadeUp 0.3s ease forwards; }
+
+  .row-actions { display: flex; gap: 6px; }
+
+  .kpi-ring { display: flex; flex-direction: column; align-items: center; }
+  .kpi-ring canvas { max-width: 120px; }
+
+  .section-heading {
+    font-family: var(--font-head); font-size: 12px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 1px; color: var(--muted);
+    margin-bottom: 10px; margin-top: 4px;
+  }
+
+  textarea.form-textarea { line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">SmartBA</div>
+      <div class="logo-sub">Req & KPI System</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-label">Overview</div>
+      <div class="nav-item active" onclick="navigate('dashboard', this)"><span class="icon">◈</span> Dashboard</div>
+      <div class="nav-label">Core Modules</div>
+      <div class="nav-item" onclick="navigate('requirements', this)"><span class="icon">◻</span> Requirements <span class="nav-badge" id="req-count">0</span></div>
+      <div class="nav-item" onclick="navigate('stories', this)"><span class="icon">◑</span> User Stories</div>
+      <div class="nav-item" onclick="navigate('gap', this)"><span class="icon">◈</span> Gap Analysis</div>
+      <div class="nav-item" onclick="navigate('tasks', this)"><span class="icon">◧</span> Task Tracker</div>
+      <div class="nav-label">Analytics</div>
+      <div class="nav-item" onclick="navigate('kpi', this)"><span class="icon">◉</span> KPI Dashboard</div>
+      <div class="nav-label">Communication</div>
+      <div class="nav-item" onclick="navigate('meetings', this)"><span class="icon">◫</span> Meeting Logs</div>
+    </nav>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- TOP BAR -->
+    <div class="topbar">
+      <div>
+        <div class="page-title" id="page-title">Dashboard</div>
+        <div class="page-sub" id="page-sub">Overview of all requirements and KPIs</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost btn-sm" onclick="exportData()">↓ Export</button>
+        <button class="btn btn-primary btn-sm" onclick="openAddReq()">+ Add Requirement</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- DASHBOARD PAGE -->
+      <div class="page active" id="page-dashboard">
+        <div class="grid-4" style="margin-bottom:20px">
+          <div class="stat-card c1">
+            <div class="stat-label">Total Requirements</div>
+            <div class="stat-value" id="stat-total">0</div>
+            <div class="stat-delta">↑ BRD entries</div>
+          </div>
+          <div class="stat-card c2">
+            <div class="stat-label">In Progress</div>
+            <div class="stat-value" id="stat-inprog">0</div>
+            <div class="stat-delta">Active sprints</div>
+          </div>
+          <div class="stat-card c3">
+            <div class="stat-label">Completed</div>
+            <div class="stat-value" id="stat-done">0</div>
+            <div class="stat-delta">Delivered</div>
+          </div>
+          <div class="stat-card c4">
+            <div class="stat-label">Completion Rate</div>
+            <div class="stat-value" id="stat-rate">0%</div>
+            <div class="stat-delta">KPI target: 80%</div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:16px">
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Priority Distribution</div>
+            <div class="chart-wrap"><canvas id="chart-priority"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot" style="background:var(--accent2)"></span>Status Overview</div>
+            <div class="chart-wrap"><canvas id="chart-status"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="dot" style="background:var(--accent3)"></span>Recent Requirements</div>
+          <div id="dash-recent">
+            <div class="empty"><div class="empty-icon">◈</div><div class="empty-text">No requirements yet. Add one to get started.</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- REQUIREMENTS PAGE -->
+      <div class="page" id="page-requirements">
+        <div class="ai-badge"><div class="ai-pulse"></div> AI-Powered User Story Generation</div>
+        <div class="card">
+          <div class="card-title"><span class="dot"></span>All Requirements (BRD)</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Title</th><th>Stakeholder</th><th>Priority</th><th>Status</th><th>Team</th><th>Actions</th></tr></thead>
+              <tbody id="req-table-body"></tbody>
+            </table>
+            <div class="empty" id="req-empty"><div class="empty-icon">◻</div><div class="empty-text">No requirements yet.</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- USER STORIES PAGE -->
+      <div class="page" id="page-stories">
+        <div class="ai-badge"><div class="ai-pulse"></div> Auto-generated from requirements</div>
+        <div id="stories-list"></div>
+        <div class="empty" id="stories-empty"><div class="empty-icon">◑</div><div class="empty-text">Add requirements to auto-generate user stories.</div></div>
+      </div>
+
+      <!-- GAP ANALYSIS PAGE -->
+      <div class="page" id="page-gap">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Add Gap Analysis</div>
+            <div class="form-group">
+              <label class="form-label">Requirement (link)</label>
+              <select class="form-select" id="gap-req-link">
+                <option value="">— Select Requirement —</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Current Process</label>
+              <textarea class="form-textarea" id="gap-current" placeholder="Describe the AS-IS process..."></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Expected Process</label>
+              <textarea class="form-textarea" id="gap-expected" placeholder="Describe the TO-BE process..."></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Identified Gaps</label>
+              <textarea class="form-textarea" id="gap-gaps" placeholder="List the gaps, one per line..."></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="addGap()">+ Save Gap Analysis</button>
+          </div>
+          <div>
+            <div id="gap-list">
+              <div class="empty"><div class="empty-icon">◈</div><div class="empty-text">No gap analyses yet.</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TASK TRACKER PAGE -->
+      <div class="page" id="page-tasks">
+        <div class="tabs">
+          <div class="tab active" onclick="filterTasks('all', this)">All</div>
+          <div class="tab" onclick="filterTasks('Pending', this)">Pending</div>
+          <div class="tab" onclick="filterTasks('In Progress', this)">In Progress</div>
+          <div class="tab" onclick="filterTasks('Done', this)">Done</div>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Title</th><th>Priority</th><th>Team</th><th>Defects</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="task-table-body"></tbody>
+            </table>
+            <div class="empty" id="task-empty"><div class="empty-icon">◧</div><div class="empty-text">No tasks yet.</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI DASHBOARD PAGE -->
+      <div class="page" id="page-kpi">
+        <div class="grid-3" style="margin-bottom:20px">
+          <div class="stat-card c1">
+            <div class="stat-label">Completion Rate</div>
+            <div class="stat-value" id="kpi-completion">0%</div>
+            <div class="progress-bar"><div class="progress-fill" id="kpi-completion-bar" style="background:var(--accent3);width:0%"></div></div>
+            <div class="stat-delta" style="margin-top:6px">Target: 80%</div>
+          </div>
+          <div class="stat-card c2">
+            <div class="stat-label">Avg. Delivery Time</div>
+            <div class="stat-value" id="kpi-delivery">—</div>
+            <div class="stat-delta">Days per req</div>
+          </div>
+          <div class="stat-card c4">
+            <div class="stat-label">Total Defects</div>
+            <div class="stat-value" id="kpi-defects">0</div>
+            <div class="stat-delta">Logged across all reqs</div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Requirements by Priority</div>
+            <div class="chart-wrap"><canvas id="kpi-chart-priority"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="dot" style="background:var(--accent3)"></span>Delivery Trend (cumulative)</div>
+            <div class="chart-wrap"><canvas id="kpi-chart-trend"></canvas></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:0">
+          <div class="card-title"><span class="dot" style="background:var(--accent2)"></span>Team KPIs</div>
+          <div id="team-kpi-list">
+            <div class="empty"><div class="empty-text">Add requirements and update statuses to see team KPIs.</div></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:0">
+          <div class="card-title"><span class="dot"></span>Log Defect / Delivery Time</div>
+          <div class="grid-2">
+            <div>
+              <div class="form-group">
+                <label class="form-label">Requirement</label>
+                <select class="form-select" id="kpi-req-select"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Defect Count</label>
+                <input type="number" class="form-input" id="kpi-defect-input" min="0" value="0"/>
+              </div>
+            </div>
+            <div>
+              <div class="form-group">
+                <label class="form-label">Delivery Time (days)</label>
+                <input type="number" class="form-input" id="kpi-delivery-input" min="0" value="1"/>
+              </div>
+              <div class="form-group">
+                <label class="form-label">&nbsp;</label>
+                <button class="btn btn-primary" style="width:100%;margin-top:2px" onclick="logKPI()">Log KPI Data</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MEETING LOGS PAGE -->
+      <div class="page" id="page-meetings">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title"><span class="dot"></span>Log Meeting</div>
+            <div class="form-group">
+              <label class="form-label">Meeting Title</label>
+              <input type="text" class="form-input" id="meeting-title" placeholder="e.g., Sprint Planning – Week 3"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Date</label>
+              <input type="date" class="form-input" id="meeting-date"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Attendees</label>
+              <input type="text" class="form-input" id="meeting-attendees" placeholder="Stakeholder A, Dev Lead, QA..."/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Discussion Points</label>
+              <textarea class="form-textarea" id="meeting-discussion" placeholder="Key discussion points..."></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Decisions Made</label>
+              <textarea class="form-textarea" id="meeting-decisions" placeholder="Decisions and next steps..."></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="addMeeting()">+ Log Meeting</button>
+          </div>
+          <div>
+            <div id="meeting-log-list">
+              <div class="empty"><div class="empty-icon">◫</div><div class="empty-text">No meeting logs yet.</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- ADD REQUIREMENT MODAL -->
+<div class="modal-overlay" id="modal-add-req">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">Add Requirement</div>
+        <div class="ai-badge" style="margin-top:8px;margin-bottom:0"><div class="ai-pulse"></div>User story auto-generated</div>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-add-req')">×</button>
+    </div>
+    <div id="add-req-alert" style="display:none" class="alert alert-success">✓ Requirement added successfully!</div>
+    <div class="form-group">
+      <label class="form-label">Business Need / Title</label>
+      <input type="text" class="form-input" id="req-title" placeholder="e.g., Real-time dashboard for sales data"/>
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Stakeholder</label>
+        <input type="text" class="form-input" id="req-stakeholder" placeholder="e.g., Sales Manager"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Priority</label>
+        <select class="form-select" id="req-priority">
+          <option value="High">High</option>
+          <option value="Medium" selected>Medium</option>
+          <option value="Low">Low</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label">Assigned Team</label>
+        <select class="form-select" id="req-team">
+          <option value="Dev">Dev</option>
+          <option value="QA">QA</option>
+          <option value="Both">Both</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Benefit / Business Value</label>
+        <input type="text" class="form-input" id="req-benefit" placeholder="e.g., faster decision making"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description (optional)</label>
+      <textarea class="form-textarea" id="req-desc" placeholder="Additional context..."></textarea>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-req')">Cancel</button>
+      <button class="btn btn-primary" onclick="addRequirement()">+ Add Requirement</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT STATUS MODAL -->
+<div class="modal-overlay" id="modal-edit-status">
+  <div class="modal" style="width:380px">
+    <div class="modal-header">
+      <div class="modal-title">Update Status</div>
+      <button class="modal-close" onclick="closeModal('modal-edit-status')">×</button>
+    </div>
+    <input type="hidden" id="edit-req-idx"/>
+    <div class="form-group">
+      <label class="form-label">Status</label>
+      <select class="form-select" id="edit-status-val">
+        <option value="Pending">Pending</option>
+        <option value="In Progress">In Progress</option>
+        <option value="Done">Done</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+      <button class="btn btn-ghost" onclick="closeModal('modal-edit-status')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveStatus()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+let requirements = [];
+let gaps = [];
+let meetings = [];
+let taskFilter = 'all';
+let priorityChart, statusChart, kpiPriorityChart, kpiTrendChart;
+
+const PAGES = {
+  dashboard: { title: 'Dashboard', sub: 'Overview of all requirements and KPIs' },
+  requirements: { title: 'Requirements', sub: 'Business Requirements Document (BRD) entries' },
+  stories: { title: 'User Stories', sub: 'Auto-generated from requirements' },
+  gap: { title: 'Gap Analysis', sub: 'Current vs. Expected process comparison' },
+  tasks: { title: 'Task Tracker', sub: 'Development and QA task management' },
+  kpi: { title: 'KPI Dashboard', sub: 'Key Performance Indicators & metrics' },
+  meetings: { title: 'Meeting Logs', sub: 'Stakeholder discussions and decisions' },
+};
+
+// ═══════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════
+function navigate(page, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  if (el) el.classList.add('active');
+  document.getElementById('page-title').textContent = PAGES[page].title;
+  document.getElementById('page-sub').textContent = PAGES[page].sub;
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'requirements') renderReqTable();
+  if (page === 'stories') renderStories();
+  if (page === 'tasks') renderTasks();
+  if (page === 'kpi') renderKPI();
+  if (page === 'gap') renderGapReqLinks();
+  if (page === 'meetings') renderMeetings();
+}
+
+// ═══════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════
+function openAddReq() {
+  document.getElementById('modal-add-req').classList.add('open');
+  document.getElementById('add-req-alert').style.display = 'none';
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ═══════════════════════════════════════
+// ADD REQUIREMENT
+// ═══════════════════════════════════════
+function addRequirement() {
+  const title = document.getElementById('req-title').value.trim();
+  const stakeholder = document.getElementById('req-stakeholder').value.trim();
+  const priority = document.getElementById('req-priority').value;
+  const team = document.getElementById('req-team').value;
+  const benefit = document.getElementById('req-benefit').value.trim() || 'adds business value';
+  const desc = document.getElementById('req-desc').value.trim();
+
+  if (!title || !stakeholder) { alert('Please fill in Title and Stakeholder.'); return; }
+
+  const userStory = `As a ${stakeholder}, I want ${title} so that it ${benefit}.`;
+
+  requirements.push({
+    id: Date.now(),
+    title, stakeholder, priority, team,
+    benefit, desc, userStory,
+    status: 'Pending',
+    defects: 0, deliveryDays: null,
+    createdAt: new Date().toISOString()
+  });
+
+  // clear form
+  ['req-title','req-stakeholder','req-benefit','req-desc'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('req-priority').value = 'Medium';
+
+  document.getElementById('add-req-alert').style.display = 'flex';
+  updateBadge();
+  renderDashboard();
+}
+
+function updateBadge() {
+  document.getElementById('req-count').textContent = requirements.length;
+}
+
+// ═══════════════════════════════════════
+// RENDER REQUIREMENTS TABLE
+// ═══════════════════════════════════════
+function renderReqTable() {
+  const tbody = document.getElementById('req-table-body');
+  const empty = document.getElementById('req-empty');
+  tbody.innerHTML = '';
+  if (!requirements.length) { empty.style.display='block'; return; }
+  empty.style.display='none';
+  requirements.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    tr.className = 'fade-up';
+    tr.innerHTML = `
+      <td><span style="font-family:var(--font-mono);color:var(--muted)">${String(i+1).padStart(2,'0')}</span></td>
+      <td>
+        <div style="font-weight:500">${r.title}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px">${r.desc || '—'}</div>
+      </td>
+      <td>${r.stakeholder}</td>
+      <td>${priorityBadge(r.priority)}</td>
+      <td>${statusBadge(r.status)}</td>
+      <td>${teamBadge(r.team)}</td>
+      <td>
+        <div class="row-actions">
+          <button class="btn btn-ghost btn-sm" onclick="openEditStatus(${i})">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteReq(${i})">×</button>
+        </div>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function deleteReq(i) {
+  if (!confirm('Delete this requirement?')) return;
+  requirements.splice(i, 1);
+  updateBadge();
+  renderReqTable();
+  renderDashboard();
+}
+
+function openEditStatus(i) {
+  document.getElementById('edit-req-idx').value = i;
+  document.getElementById('edit-status-val').value = requirements[i].status;
+  document.getElementById('modal-edit-status').classList.add('open');
+}
+
+function saveStatus() {
+  const i = parseInt(document.getElementById('edit-req-idx').value);
+  requirements[i].status = document.getElementById('edit-status-val').value;
+  closeModal('modal-edit-status');
+  renderReqTable();
+  renderDashboard();
+}
+
+// ═══════════════════════════════════════
+// BADGES
+// ═══════════════════════════════════════
+function priorityBadge(p) {
+  const cls = p === 'High' ? 'badge-high' : p === 'Medium' ? 'badge-medium' : 'badge-low';
+  return `<span class="badge ${cls}">${p}</span>`;
+}
+function statusBadge(s) {
+  const cls = s === 'Done' ? 'badge-done' : s === 'In Progress' ? 'badge-inprogress' : 'badge-pending';
+  return `<span class="badge ${cls}">${s}</span>`;
+}
+function teamBadge(t) {
+  if (t === 'Both') return `<span class="badge badge-dev">Dev</span> <span class="badge badge-qa">QA</span>`;
+  return `<span class="badge ${t==='Dev'?'badge-dev':'badge-qa'}">${t}</span>`;
+}
+
+// ═══════════════════════════════════════
+// USER STORIES
+// ═══════════════════════════════════════
+function renderStories() {
+  const list = document.getElementById('stories-list');
+  const empty = document.getElementById('stories-empty');
+  list.innerHTML = '';
+  if (!requirements.length) { empty.style.display='block'; return; }
+  empty.style.display='none';
+  requirements.forEach((r, i) => {
+    const card = document.createElement('div');
+    card.className = 'card fade-up';
+    card.innerHTML = `
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px">
+        <div>
+          <span style="font-family:var(--font-mono);font-size:10px;color:var(--muted)">REQ-${String(i+1).padStart(3,'0')}</span>
+          <div style="font-weight:600;font-family:var(--font-head);margin-top:2px">${r.title}</div>
+        </div>
+        <div style="display:flex;gap:6px">${priorityBadge(r.priority)}${statusBadge(r.status)}</div>
+      </div>
+      <div class="user-story">"${r.userStory}"</div>
+      <div style="display:flex;gap:16px;margin-top:12px">
+        <span style="font-size:11px;color:var(--muted)">👤 ${r.stakeholder}</span>
+        <span style="font-size:11px;color:var(--muted)">🎯 ${r.team} team</span>
+      </div>`;
+    list.appendChild(card);
+  });
+}
+
+// ═══════════════════════════════════════
+// GAP ANALYSIS
+// ═══════════════════════════════════════
+function renderGapReqLinks() {
+  const sel = document.getElementById('gap-req-link');
+  sel.innerHTML = '<option value="">— Select Requirement —</option>';
+  requirements.forEach((r, i) => {
+    sel.innerHTML += `<option value="${i}">REQ-${String(i+1).padStart(3,'0')}: ${r.title}</option>`;
+  });
+  renderGaps();
+}
+
+function addGap() {
+  const reqIdx = document.getElementById('gap-req-link').value;
+  const current = document.getElementById('gap-current').value.trim();
+  const expected = document.getElementById('gap-expected').value.trim();
+  const gapText = document.getElementById('gap-gaps').value.trim();
+  if (!current || !expected) { alert('Please fill in current and expected process.'); return; }
+  gaps.push({ reqIdx, current, expected, gapText, date: new Date().toLocaleDateString() });
+  document.getElementById('gap-current').value = '';
+  document.getElementById('gap-expected').value = '';
+  document.getElementById('gap-gaps').value = '';
+  renderGaps();
+}
+
+function renderGaps() {
+  const list = document.getElementById('gap-list');
+  if (!gaps.length) { list.innerHTML = '<div class="empty"><div class="empty-icon">◈</div><div class="empty-text">No gap analyses yet.</div></div>'; return; }
+  list.innerHTML = '';
+  gaps.forEach((g, i) => {
+    const reqLabel = g.reqIdx !== '' && requirements[g.reqIdx] ? `REQ-${String(parseInt(g.reqIdx)+1).padStart(3,'0')}: ${requirements[g.reqIdx].title}` : 'Unlinked';
+    const gapItems = g.gapText ? g.gapText.split('\n').filter(Boolean) : [];
+    const card = document.createElement('div');
+    card.className = 'card fade-up';
+    card.style.marginBottom = '12px';
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+        <div>
+          <div style="font-size:10px;color:var(--muted);font-family:var(--font-mono)">LINKED TO</div>
+          <div style="font-size:13px;font-weight:600">${reqLabel}</div>
+        </div>
+        <div style="font-size:10px;color:var(--muted)">${g.date}</div>
+      </div>
+      <div class="gap-row">
+        <div class="gap-cell"><div class="gap-cell-label">AS-IS</div>${g.current}</div>
+        <div class="gap-cell"><div class="gap-cell-label">TO-BE</div>${g.expected}</div>
+        <div class="gap-cell"><div class="gap-cell-label">Gaps Found</div>${gapItems.length ? gapItems.map(x=>`• ${x}`).join('<br>') : '—'}</div>
+      </div>`;
+    list.appendChild(card);
+  });
+}
+
+// ═══════════════════════════════════════
+// TASK TRACKER
+// ═══════════════════════════════════════
+function filterTasks(f, el) {
+  taskFilter = f;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  if (el) el.classList.add('active');
+  renderTasks();
+}
+
+function renderTasks() {
+  const tbody = document.getElementById('task-table-body');
+  const empty = document.getElementById('task-empty');
+  tbody.innerHTML = '';
+  let filtered = requirements.filter(r => taskFilter === 'all' || r.status === taskFilter);
+  if (!filtered.length) { empty.style.display='block'; return; }
+  empty.style.display='none';
+  filtered.forEach((r, idx) => {
+    const origIdx = requirements.indexOf(r);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span style="font-family:var(--font-mono);color:var(--muted)">REQ-${String(origIdx+1).padStart(3,'0')}</span></td>
+      <td><div style="font-weight:500">${r.title}</div><div style="font-size:11px;color:var(--muted)">${r.stakeholder}</div></td>
+      <td>${priorityBadge(r.priority)}</td>
+      <td>${teamBadge(r.team)}</td>
+      <td><span style="font-family:var(--font-mono);color:${r.defects>0?'var(--high)':'var(--muted)'}">${r.defects}</span></td>
+      <td>${statusBadge(r.status)}</td>
+      <td>
+        <div class="row-actions">
+          ${r.status !== 'In Progress' && r.status !== 'Done' ? `<button class="btn btn-ghost btn-sm" onclick="setStatus(${origIdx},'In Progress')">▶ Start</button>` : ''}
+          ${r.status !== 'Done' ? `<button class="btn btn-primary btn-sm" onclick="setStatus(${origIdx},'Done')">✓ Done</button>` : '<span style="color:var(--done);font-size:12px">✓ Complete</span>'}
+        </div>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function setStatus(i, status) {
+  requirements[i].status = status;
+  renderTasks();
+  renderDashboard();
+}
+
+// ═══════════════════════════════════════
+// KPI DASHBOARD
+// ═══════════════════════════════════════
+function renderKPI() {
+  const total = requirements.length;
+  const done = requirements.filter(r => r.status === 'Done').length;
+  const rate = total ? Math.round((done/total)*100) : 0;
+  const totalDefects = requirements.reduce((a,r) => a + (r.defects||0), 0);
+  const deliveryTimes = requirements.filter(r => r.deliveryDays).map(r => r.deliveryDays);
+  const avgDelivery = deliveryTimes.length ? (deliveryTimes.reduce((a,b)=>a+b,0)/deliveryTimes.length).toFixed(1) : '—';
+
+  document.getElementById('kpi-completion').textContent = rate + '%';
+  document.getElementById('kpi-completion-bar').style.width = rate + '%';
+  document.getElementById('kpi-delivery').textContent = avgDelivery === '—' ? '—' : avgDelivery + 'd';
+  document.getElementById('kpi-defects').textContent = totalDefects;
+
+  // populate select
+  const sel = document.getElementById('kpi-req-select');
+  sel.innerHTML = '';
+  requirements.forEach((r,i) => sel.innerHTML += `<option value="${i}">REQ-${String(i+1).padStart(3,'0')}: ${r.title}</option>`);
+
+  // Team KPIs
+  const teamKpi = document.getElementById('team-kpi-list');
+  if (!total) { teamKpi.innerHTML = '<div class="empty"><div class="empty-text">No data yet.</div></div>'; }
+  else {
+    const teams = ['Dev','QA','Both'];
+    let html = '<div class="grid-3">';
+    teams.forEach(team => {
+      const reqs = requirements.filter(r => r.team === team || (team !== 'Both' && r.team === 'Both'));
+      const doneCount = reqs.filter(r => r.status === 'Done').length;
+      const pct = reqs.length ? Math.round((doneCount/reqs.length)*100) : 0;
+      html += `<div style="background:var(--surface2);border-radius:10px;padding:14px">
+        <div style="font-size:11px;color:var(--muted);font-family:var(--font-mono);margin-bottom:6px">${team.toUpperCase()} TEAM</div>
+        <div style="font-family:var(--font-head);font-size:24px;font-weight:700">${pct}%</div>
+        <div class="progress-bar"><div class="progress-fill" style="background:var(--accent);width:${pct}%"></div></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">${doneCount}/${reqs.length} completed</div>
+      </div>`;
+    });
+    html += '</div>';
+    teamKpi.innerHTML = html;
+  }
+
+  // Charts
+  renderKPICharts(rate);
+}
+
+function logKPI() {
+  const i = parseInt(document.getElementById('kpi-req-select').value);
+  const defects = parseInt(document.getElementById('kpi-defect-input').value) || 0;
+  const days = parseInt(document.getElementById('kpi-delivery-input').value) || 0;
+  if (isNaN(i)) return;
+  requirements[i].defects = defects;
+  requirements[i].deliveryDays = days;
+  renderKPI();
+  renderTasks();
+}
+
+function renderKPICharts(rate) {
+  // Priority chart
+  const high = requirements.filter(r=>r.priority==='High').length;
+  const med = requirements.filter(r=>r.priority==='Medium').length;
+  const low = requirements.filter(r=>r.priority==='Low').length;
+
+  const ctx1 = document.getElementById('kpi-chart-priority').getContext('2d');
+  if (kpiPriorityChart) kpiPriorityChart.destroy();
+  kpiPriorityChart = new Chart(ctx1, {
+    type: 'doughnut',
+    data: { labels:['High','Medium','Low'], datasets:[{data:[high,med,low], backgroundColor:['#f87171','#fb923c','#94a3b8'], borderWidth:0}] },
+    options: { plugins:{ legend:{ labels:{ color:'#6b6b80', font:{family:'DM Mono',size:11} } } }, cutout:'65%' }
+  });
+
+  // Trend chart
+  const done = requirements.filter(r=>r.status==='Done').length;
+  const inprog = requirements.filter(r=>r.status==='In Progress').length;
+  const pending = requirements.filter(r=>r.status==='Pending').length;
+  const ctx2 = document.getElementById('kpi-chart-trend').getContext('2d');
+  if (kpiTrendChart) kpiTrendChart.destroy();
+  kpiTrendChart = new Chart(ctx2, {
+    type: 'bar',
+    data: {
+      labels: ['Pending','In Progress','Done'],
+      datasets:[{ data:[pending,inprog,done], backgroundColor:['rgba(250,204,21,0.3)','rgba(96,165,250,0.3)','rgba(52,211,153,0.3)'], borderColor:['#facc15','#60a5fa','#34d399'], borderWidth:2, borderRadius:6 }]
+    },
+    options: {
+      plugins:{ legend:{ display:false } },
+      scales:{ x:{ ticks:{ color:'#6b6b80', font:{family:'DM Mono',size:10} }, grid:{ color:'rgba(255,255,255,0.04)' } }, y:{ ticks:{ color:'#6b6b80', font:{family:'DM Mono',size:10}, stepSize:1 }, grid:{ color:'rgba(255,255,255,0.04)' } } }
+    }
+  });
+}
+
+// ═══════════════════════════════════════
+// MEETINGS
+// ═══════════════════════════════════════
+function addMeeting() {
+  const title = document.getElementById('meeting-title').value.trim();
+  const date = document.getElementById('meeting-date').value;
+  const attendees = document.getElementById('meeting-attendees').value.trim();
+  const discussion = document.getElementById('meeting-discussion').value.trim();
+  const decisions = document.getElementById('meeting-decisions').value.trim();
+  if (!title) { alert('Meeting title is required.'); return; }
+  meetings.unshift({ title, date: date || new Date().toLocaleDateString(), attendees, discussion, decisions });
+  ['meeting-title','meeting-attendees','meeting-discussion','meeting-decisions'].forEach(id => document.getElementById(id).value = '');
+  renderMeetings();
+}
+
+function renderMeetings() {
+  const list = document.getElementById('meeting-log-list');
+  if (!meetings.length) { list.innerHTML = '<div class="empty"><div class="empty-icon">◫</div><div class="empty-text">No meeting logs yet.</div></div>'; return; }
+  list.innerHTML = '';
+  meetings.forEach((m, i) => {
+    const item = document.createElement('div');
+    item.className = 'log-item fade-up';
+    item.innerHTML = `
+      <div class="log-date">${m.date}${m.attendees ? ' · ' + m.attendees : ''}</div>
+      <div class="log-title">${m.title}</div>
+      ${m.discussion ? `<div class="log-body"><strong>Discussion:</strong> ${m.discussion}</div>` : ''}
+      ${m.decisions ? `<div class="log-body" style="margin-top:4px"><strong>Decisions:</strong> ${m.decisions}</div>` : ''}`;
+    list.appendChild(item);
+  });
+}
+
+// ═══════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════
+function renderDashboard() {
+  const total = requirements.length;
+  const done = requirements.filter(r=>r.status==='Done').length;
+  const inprog = requirements.filter(r=>r.status==='In Progress').length;
+  const pending = requirements.filter(r=>r.status==='Pending').length;
+  const rate = total ? Math.round((done/total)*100) : 0;
+
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-inprog').textContent = inprog;
+  document.getElementById('stat-done').textContent = done;
+  document.getElementById('stat-rate').textContent = rate + '%';
+
+  // Recent list
+  const recent = document.getElementById('dash-recent');
+  if (!requirements.length) { recent.innerHTML = '<div class="empty"><div class="empty-icon">◈</div><div class="empty-text">No requirements yet. Add one to get started.</div></div>'; }
+  else {
+    recent.innerHTML = '<div class="table-wrap"><table><thead><tr><th>#</th><th>Title</th><th>Priority</th><th>Status</th><th>Team</th></tr></thead><tbody>' +
+      requirements.slice().reverse().slice(0,5).map((r,i) => {
+        const origIdx = requirements.length - 1 - i;
+        return `<tr><td><span style="font-family:var(--font-mono);color:var(--muted)">REQ-${String(origIdx+1).padStart(3,'0')}</span></td><td><div style="font-weight:500">${r.title}</div></td><td>${priorityBadge(r.priority)}</td><td>${statusBadge(r.status)}</td><td>${teamBadge(r.team)}</td></tr>`;
+      }).join('') + '</tbody></table></div>';
+  }
+
+  // Charts
+  const high = requirements.filter(r=>r.priority==='High').length;
+  const med = requirements.filter(r=>r.priority==='Medium').length;
+  const low = requirements.filter(r=>r.priority==='Low').length;
+
+  const ctx1 = document.getElementById('chart-priority').getContext('2d');
+  if (priorityChart) priorityChart.destroy();
+  priorityChart = new Chart(ctx1, {
+    type: 'doughnut',
+    data: { labels:['High','Medium','Low'], datasets:[{data:[high,med,low], backgroundColor:['rgba(248,113,113,0.7)','rgba(251,146,60,0.7)','rgba(148,163,184,0.7)'], borderWidth:0}] },
+    options: { plugins:{ legend:{ labels:{ color:'#6b6b80', font:{family:'DM Mono',size:11} } } }, cutout:'60%' }
+  });
+
+  const ctx2 = document.getElementById('chart-status').getContext('2d');
+  if (statusChart) statusChart.destroy();
+  statusChart = new Chart(ctx2, {
+    type: 'bar',
+    data: {
+      labels: ['Pending','In Progress','Done'],
+      datasets:[{ data:[pending,inprog,done], backgroundColor:['rgba(250,204,21,0.2)','rgba(96,165,250,0.2)','rgba(52,211,153,0.2)'], borderColor:['#facc15','#60a5fa','#34d399'], borderWidth:2, borderRadius:6 }]
+    },
+    options: {
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{ ticks:{ color:'#6b6b80', font:{family:'DM Mono',size:10} }, grid:{ color:'rgba(255,255,255,0.04)' } },
+        y:{ ticks:{ color:'#6b6b80', font:{family:'DM Mono',size:10}, stepSize:1 }, grid:{ color:'rgba(255,255,255,0.04)' } }
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════
+// EXPORT
+// ═══════════════════════════════════════
+function exportData() {
+  const data = { requirements, gaps, meetings, exportedAt: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'smartba-export.json';
+  a.click();
+}
+
+// ═══════════════════════════════════════
+// SEED SAMPLE DATA
+// ═══════════════════════════════════════
+function seedSampleData() {
+  const samples = [
+    { title: 'Real-time sales dashboard', stakeholder: 'Sales Manager', priority: 'High', team: 'Dev', benefit: 'enables faster decision-making', desc: 'Live KPI view for weekly targets', status: 'In Progress', defects: 2, deliveryDays: 5 },
+    { title: 'Automated invoice generation', stakeholder: 'Finance Lead', priority: 'High', team: 'Both', benefit: 'reduces manual errors by 80%', desc: '', status: 'Done', defects: 0, deliveryDays: 3 },
+    { title: 'Customer feedback portal', stakeholder: 'CX Head', priority: 'Medium', team: 'Dev', benefit: 'captures NPS scores efficiently', desc: '', status: 'Pending', defects: 0, deliveryDays: null },
+    { title: 'QA regression test suite', stakeholder: 'QA Lead', priority: 'Medium', team: 'QA', benefit: 'reduces release cycle by 30%', desc: '', status: 'In Progress', defects: 1, deliveryDays: null },
+    { title: 'Role-based access control', stakeholder: 'IT Security', priority: 'High', team: 'Dev', benefit: 'ensures data security compliance', desc: '', status: 'Done', defects: 0, deliveryDays: 7 },
+    { title: 'Mobile app for field agents', stakeholder: 'Operations Head', priority: 'Low', team: 'Dev', benefit: 'improves field data collection', desc: '', status: 'Pending', defects: 0, deliveryDays: null },
+  ];
+  samples.forEach(s => {
+    requirements.push({ id: Date.now() + Math.random(), userStory: `As a ${s.stakeholder}, I want ${s.title} so that it ${s.benefit}.`, createdAt: new Date().toISOString(), ...s });
+  });
+  gaps.push({ reqIdx: '0', current: 'Sales reps manually compile weekly Excel sheets', expected: 'Automated live dashboard pulling from CRM', gapText: 'No real-time data sync\nManual effort causes delays\nNo visual KPI display', date: new Date().toLocaleDateString() });
+  meetings.push({ title: 'Project Kickoff – Q3 Requirements', date: new Date().toLocaleDateString(), attendees: 'Sales Manager, Finance Lead, Dev Lead', discussion: 'Reviewed Q3 business priorities. Sales dashboard and invoice automation flagged as critical.', decisions: 'Start with invoice automation. Dev lead to provide 3-day estimate.' });
+  updateBadge();
+  renderDashboard();
+}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('meeting-date').value = new Date().toISOString().split('T')[0];
+  seedSampleData();
+});
+</script>
+</body>
+</html>
